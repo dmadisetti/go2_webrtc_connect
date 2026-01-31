@@ -27,3 +27,6 @@ output.wav
 output_video.mp4
 
 build/
+
+# Marimo notebook cache
+__marimo__/

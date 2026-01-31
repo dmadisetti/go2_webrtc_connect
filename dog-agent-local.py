@@ -18,9 +18,7 @@ Usage:
     Then open your browser to http://localhost:7860
 
 Environment Variables Required:
-    OPENAI_API_KEY - Your OpenAI API key
-    CARTESIA_API_KEY - Your Cartesia API key (for TTS)
-    DEEPGRAM_API_KEY - Your Deepgram API key (for STT)
+    OPENAI_API_KEY - Your OpenAI API key (for LLM, TTS, and STT)
     GO2_SERIAL_NUMBER - Your robot's serial number (optional, for future commands)
 """
 
@@ -442,8 +440,8 @@ async def run_voice_agent(transport):
     from pipecat.processors.aggregators.openai_llm_context import OpenAILLMContext
     from pipecat.processors.audio.audio_buffer_processor import AudioBufferProcessor
     from pipecat.services.openai.llm import OpenAILLMService
-    from pipecat.services.cartesia.tts import CartesiaTTSService
-    from pipecat.services.deepgram.stt import DeepgramSTTService
+    from pipecat.services.openai.tts import OpenAITTSService
+    from pipecat.services.openai.stt import OpenAISTTService
 
     
     session_id = f"{int(time.time())}-{random.randint(0, 1000)}"
@@ -453,16 +451,12 @@ async def run_voice_agent(transport):
     # This avoids WebRTC data channel conflicts between browser and robot connections
     
     # Initialize AI services
-    deepgram_key = os.getenv("DEEPGRAM_API_KEY")
     openai_key = os.getenv("OPENAI_API_KEY")
-    cartesia_key = os.getenv("CARTESIA_API_KEY")
-    
-    # Type assertions since we already checked these exist
-    assert deepgram_key is not None
+
+    # Type assertion since we already checked this exists
     assert openai_key is not None
-    assert cartesia_key is not None
-    
-    stt = DeepgramSTTService(api_key=deepgram_key)
+
+    stt = OpenAISTTService(api_key=openai_key)
     
     # Create LLM with function tools for dog commands
     robot_tools = [
@@ -584,9 +578,9 @@ async def run_voice_agent(transport):
         model="gpt-4o-mini"
     )
     
-    tts = CartesiaTTSService(
-        api_key=cartesia_key,
-        voice_id="c45bc5ec-dc68-4feb-8829-6e6b2748095d"  # Movieman voice
+    tts = OpenAITTSService(
+        api_key=openai_key,
+        voice="alloy"
     )
     
     # Set up conversation context with robot capabilities
@@ -826,7 +820,7 @@ async def async_startup():
     """Async startup function that connects robot and starts web server in same event loop."""
     
     # Check for required environment variables
-    required_env_vars = ["OPENAI_API_KEY", "CARTESIA_API_KEY", "DEEPGRAM_API_KEY"]
+    required_env_vars = ["OPENAI_API_KEY"]
     missing_vars = [var for var in required_env_vars if not os.getenv(var)]
     
     if missing_vars:
@@ -870,7 +864,12 @@ async def async_startup():
         @app.get("/", include_in_schema=False)
         async def root_redirect():
             return RedirectResponse(url="/client/")
-        
+
+        @app.post("/start")
+        async def start():
+            """Return WebRTC URL for the prebuilt UI to connect to."""
+            return {"webrtcUrl": "/api/offer"}
+
         @app.get("/debug/status")
         async def debug_status():
             return {
@@ -961,7 +960,7 @@ def main():
     """Main function - robot will be connected in the main event loop."""
     
     # Check for required environment variables first
-    required_env_vars = ["OPENAI_API_KEY", "CARTESIA_API_KEY", "DEEPGRAM_API_KEY"]
+    required_env_vars = ["OPENAI_API_KEY"]
     missing_vars = [var for var in required_env_vars if not os.getenv(var)]
     
     if missing_vars:

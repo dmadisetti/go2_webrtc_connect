@@ -1,0 +1,35 @@
+[project]
+name = "go2-webrtc-connect"
+version = "1.0.0"
+description = "WebRTC driver for Unitree Go2 robot"
+requires-python = ">=3.10"
+dependencies = [
+    # Core WebRTC
+    "aiortc==1.9.0",
+    "pycryptodome",
+    "opencv-python",
+    "requests",
+    "lz4",
+    "python-dotenv",
+    "numpy",
+    # Voice Agent (pipecat with OpenAI only)
+    "pipecat-ai[silero,openai]",
+    "pipecat-ai-small-webrtc-prebuilt",
+    "fastapi",
+    "uvicorn",
+    "weave",
+    # Notebook
+    "marimo",
+    "anywidget",
+    "wasmtime>=41.0.0",
+    "sounddevice>=0.5.5",
+    "mopad>=0.4.0",
+    "ruff>=0.14.14",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
